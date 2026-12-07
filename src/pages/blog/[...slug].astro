@@ -1,5 +1,4 @@
 ---
-import { Image, Picture } from "@astrojs/image/components";
 import Authorcard from "@components/authorcard.astro";
 import Container from "@components/container.astro";
 import Label from "@components/ui/label.astro";
@@ -7,25 +6,26 @@ import { authors } from "@data/authors";
 import { categories } from "@data/category";
 import Layout from "@layouts/Layout.astro";
 import { getFormattedDate } from "@utils/all";
-import { CollectionEntry, getCollection } from "astro:content";
+import { getCollection, render } from "astro:content";
+import type { CollectionEntry } from "astro:content";
 
 import type { Author } from "@data/authors";
 import type { Category } from "@data/category";
 
-type Props = CollectionEntry<"blog">;
+type Props = { post: CollectionEntry<"blog"> };
 
 export async function getStaticPaths() {
-  const blog = await getCollection("blog");
+  const blog = await getCollection("blog", ({ data }) => data.draft !== true);
 
   return blog.map((post) => ({
-    params: { slug: post.slug },
+    params: { slug: post.id },
     props: { post },
   }));
 }
 
 const { post } = Astro.props;
 
-const { Content, remarkPluginFrontmatter } = await post.render();
+const { Content, remarkPluginFrontmatter } = await render(post);
 
 const author = authors.find((item) => item.slug === post.data.author) as Author;
 const category = categories.find(
@@ -54,7 +54,7 @@ const category = categories.find(
           <div class="relative flex-shrink-0 w-10 h-10">
             {
               author.image && (
-                <Image
+                <img
                   src={author.image}
                   alt="Author Photo"
                   width={80}
@@ -92,16 +92,12 @@ const category = categories.find(
     class="relative z-0 max-w-screen-lg mx-auto overflow-hidden lg:rounded-lg aspect-video">
     {
       post.data.image && (
-        <Picture
+        <img
           src={post.data.image}
-          widths={[200, 400, 800]}
-          sizes="(max-width: 640px) 90vw, 480px"
-          aspectRatio="16:9"
           width={1024}
-          heignt={576}
           alt="Thumbnail"
           loading="eager"
-          class="w-full"
+          class="h-full w-full object-cover"
         />
       )
     }
